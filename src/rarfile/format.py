@@ -1388,7 +1388,10 @@ def load_windowstime(buf: bytes, pos: int) -> tuple[datetime, int]:
     val1, pos = load_le32(buf, pos)
     val2, pos = load_le32(buf, pos)
     secs, n1secs = divmod((val2 << 32) | val1, 10000000)
-    dt = datetime.fromtimestamp(secs - unix_epoch, timezone.utc)
+    try:
+        dt = datetime.fromtimestamp(secs - unix_epoch, timezone.utc)
+    except (OverflowError, OSError, ValueError) as ex:
+        raise BadRarFile("invalid windows timestamp") from ex
     dt = to_nsdatetime(dt, n1secs * 100)
     return dt, pos
 
