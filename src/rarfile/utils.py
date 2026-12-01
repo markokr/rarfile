@@ -13,6 +13,7 @@ from types import TracebackType
 from typing import Protocol, SupportsIndex, TypeAlias, cast
 
 from . import config
+from .errors import BadRarFile
 
 if sys.version_info < (3, 13):
     from typing_extensions import Buffer, TypeIs
@@ -299,6 +300,8 @@ def to_nsdatetime(dt: datetime, nsec: int) -> datetime:
     """
     if not nsec:
         return dt
+    if not 0 < nsec < 1000000000:
+        raise BadRarFile("invalid nanoseconds value: %d" % nsec)
     return nsdatetime(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second,
                       tzinfo=dt.tzinfo, fold=dt.fold, nanosecond=nsec)
 

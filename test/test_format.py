@@ -3,7 +3,10 @@
 
 # pylint: disable=use-implicit-booleaness-not-comparison
 
+import io
+import struct
 from datetime import datetime
+from zlib import crc32
 
 import pytest
 
@@ -285,3 +288,55 @@ def test_newvols_err() -> None:
 def test_versions(fn: str) -> None:
     with rarfile.RarFile(fn) as rf:
         assert rf.namelist() == ["versioned.txt"]
+
+
+def rar5_block(*fields: bytes) -> bytes:
+    """Build RAR5 block from header fields, with correct size and CRC."""
+    hdr = b"".join(fields)
+    sized = bytes([len(hdr)]) + hdr
+    return struct.pack("<I", crc32(sized)) + sized
+
+
+def rar5_with_xtime(tflags: int, xtime: bytes) -> io.BytesIO:
+    """Build empty-file RAR5 archive with time record in the extra area."""
+    xdata = bytes([3, tflags]) + xtime
+    xrec = bytes([len(xdata)]) + xdata
+    name = b"a.txt"
+    return io.BytesIO(b"".join([
+        b"Rar!\x1a\x07\x01\x00",
+        rar5_block(b"\x01\x00\x00"),
+        # type=file, flags=extra, extra_size, file_flags, size, mode, compression, host_os, name
+        rar5_block(b"\x02\x01", bytes([len(xrec)]), b"\x00\x00\x20\x00\x00",
+                   bytes([len(name)]), name, xrec),
+        rar5_block(b"\x05\x00\x00"),
+    ]))
+
+
+def test_rar5_xtime_windows_ok() -> None:
+    # 2001-01-01 00:00:00 UTC
+    buf = rar5_with_xtime(0x02, struct.pack("<Q", 126227808000000000))
+    with rarfile.RarFile(buf) as rf:
+        mtime = rf.infolist()[0].mtime
+    assert mtime is not None
+    assert mtime.isoformat() == "2001-01-01T00:00:00+00:00"
+
+
+@pytest.mark.parametrize("value", [2**63, 2**64 - 1])
+def test_rar5_xtime_windows_out_of_range(value: int) -> None:
+    buf = rar5_with_xtime(0x02, struct.pack("<Q", value))
+    with pytest.raises(rarfile.BadRarFile):
+        rarfile.RarFile(buf)
+
+
+def test_rar5_xtime_nsec_ok() -> None:
+    buf = rar5_with_xtime(0x03 | 0x10, struct.pack("<II", 1000000000, 999999999))
+    with rarfile.RarFile(buf) as rf:
+        mtime = rf.infolist()[0].mtime
+    assert mtime is not None
+    assert mtime.isoformat() == "2001-09-09T01:46:40.999999999+00:00"
+
+
+def test_rar5_xtime_nsec_out_of_range() -> None:
+    buf = rar5_with_xtime(0x03 | 0x10, struct.pack("<II", 1000000000, 4000000000))
+    with pytest.raises(rarfile.BadRarFile):
+        rarfile.RarFile(buf)
