@@ -1535,7 +1535,8 @@ def rar3_decompress(vers: int, meth: int, data: bytes, declen: int = 0, flags: i
 
         curpwd = (flags & RAR_FILE_PASSWORD) and pwd or None
         cmd = setup.open_cmdline(curpwd, tmpname)
-        p = custom_popen(cmd)
+        # stdout is the decompressed blob; keep tool stderr chatter out of it
+        p = custom_popen(cmd, combine_stderr=False)
         return p.communicate()[0]
     finally:
         tmpf.close()

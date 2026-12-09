@@ -237,7 +237,7 @@ class PipeReader(RarExtFile):
 
         # launch new process
         self._returncode = 0
-        self._proc = custom_popen(self._cmd)
+        self._proc = custom_popen(self._cmd, combine_stderr=False)
         self._fd = cast("RawFileLike | None", self._proc.stdout)
         #self._fd = self._proc.stdout
 
