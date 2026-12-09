@@ -56,12 +56,21 @@ def empty_read(src: Reader[bytes], size: int, blklen: int) -> None:
         size -= len(res)
 
 
-def custom_popen(cmd: Sequence[str]) -> Popen[bytes]:
+def custom_popen(cmd: Sequence[str], combine_stderr: bool = True) -> Popen[bytes]:
     """Disconnect cmd from parent fds, read only from stdout.
+
+    By default the tool's stderr is merged into stdout, which is convenient
+    when reading text output (tool banners, version info, error text).
+
+    When the tool's stdout carries a data payload (extracted file contents or
+    decompressed data) pass ``combine_stderr=False``. stderr is then discarded
+    instead of being merged, so that stray tool chatter cannot corrupt the
+    data stream - e.g. unar printing GNUstep configuration notices at startup.
     """
     creationflags = 0x08000000 if config.WIN32 else 0  # CREATE_NO_WINDOW
     try:
-        p = Popen(cmd, bufsize=0, stdout=PIPE, stderr=STDOUT, stdin=DEVNULL,
+        p = Popen(cmd, bufsize=0, stdout=PIPE, stdin=DEVNULL,
+                  stderr=STDOUT if combine_stderr else DEVNULL,
                   creationflags=creationflags)
     except OSError as ex:
         if ex.errno == errno.ENOENT:
