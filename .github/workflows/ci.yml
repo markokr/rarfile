@@ -75,7 +75,7 @@ jobs:
         if: ${{runner.os == 'Linux'}}
         run: |
           sudo -nH apt-get -qqy update
-          sudo -nH apt-get -qqy install unrar unar libarchive-tools p7zip-rar
+          sudo -nH apt-get -qqy install unrar unar libarchive-tools 7zip-rar
           unrar
           unar -h
           bsdtar -h
