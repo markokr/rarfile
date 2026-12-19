@@ -132,8 +132,11 @@ class ToolSetup:
             return False
 
     def open_cmdline(self, pwd: str | None, rarfn: str, filefn: str | None = None) -> list[str]:
-        cmdline = self.get_cmdline("open_cmd", pwd)
+        bsdtar = self.setup is BSDTAR_CONFIG
+        cmdline = self.get_cmdline("open_cmd", pwd, nodash=bsdtar)
         cmdline.append(rarfn)
+        if bsdtar:
+            cmdline.append("--")
         if filefn:
             self.add_file_arg(cmdline, filefn)
         return cmdline

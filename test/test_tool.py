@@ -100,6 +100,23 @@ def test_unar_tool() -> None:
         uninstall_alt_tool()
 
 
+def test_bsdtar_cmdline() -> None:
+    setup = backend.ToolSetup(backend.BSDTAR_CONFIG)
+    setup.executable = "bsdtar"
+
+    assert setup.open_cmdline(None, "archive.rar") == [
+        "bsdtar", "-x", "--to-stdout", "-f", "archive.rar", "--",
+    ]
+
+    assert setup.open_cmdline(None, "archive.rar", "file.txt") == [
+        "bsdtar", "-x", "--to-stdout", "-f", "archive.rar", "--", "file.txt",
+    ]
+
+    assert setup.open_cmdline(None, "archive.rar", "-file.txt") == [
+        "bsdtar", "-x", "--to-stdout", "-f", "archive.rar", "--", "-file.txt",
+    ]
+
+
 @pytest.mark.skipif(
     not have_tool(config.BSDTAR_TOOL) and not have_tool(config.TAR_TOOL),
     reason="bsdtar not installed",
@@ -107,7 +124,7 @@ def test_unar_tool() -> None:
 def test_bsdtar_tool() -> None:
     install_bsdtar_tool()
     try:
-        #test_read_rar3()
+        test_read_rar3()
         #test_read_vols()
 
         with rarfile.RarFile("test/files/rar3-comment-plain.rar") as rf:
