@@ -75,6 +75,9 @@ else:
 # export only interesting items
 __all__ = ("CommonParser", "RAR3Parser", "RAR5Parser")
 
+# largest offset that can be given to .seek()
+MAX_FILE_OFFSET = 0x7FFFFFFFFFFFFFFF
+
 
 #
 # File format parsing
@@ -359,7 +362,11 @@ class CommonParser:
                 reader = self._decrypt_header(fd)
 
             # now read actual header
-            return self._parse_block_header(reader)
+            h = self._parse_block_header(reader)
+            if h and h.data_offset + h.add_size > MAX_FILE_OFFSET:
+                self._set_error("Block data size too large: %d", h.add_size)
+                return None
+            return h
         except struct.error:
             self._set_error("Broken header in RAR file")
             return None
